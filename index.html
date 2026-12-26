@@ -79,7 +79,7 @@
       <button id="stream" class="primary">Play</button>
       <div class="hud">
         <span class="buf" title="seconds ready to play"><span id="hsec"></span><span class="led" id="led"></span></span>
-        <div class="h1 idle" id="hpos">Plays forever. Changes are heard within a few seconds.</div>
+        <div class="h1 idle" id="hpos">Plays forever. Changes take a few seconds.</div>
         <div class="tones" id="tones"></div>
       </div>
     </div>
@@ -103,7 +103,7 @@
   <section>
     <h2>Sound</h2>
     <div id="sliders"></div>
-    <label class="check"><input type="checkbox" id="small"> Small speakers: add higher tones that hint at the lowest notes</label>
+    <label class="check"><input type="checkbox" id="small"> Small speakers: adds high tones hinting at lowest notes</label>
   </section>
 </main>
 
@@ -393,12 +393,12 @@ function slider(label, key, min, max, step, lo, hi, fmt) {
   $('sliders').append(row, ends);
 }
 const pct = v => Math.round(v * 100) + '%';
-slider('Pace', 'pace', .05, 1, .01, 'nearly still', 'lively', pct);
+slider('Pace', 'pace', .05, 1, .01, 'glacial', 'lively', pct);
 slider('Tuning', 'tuning', 0, 1, .01, 'wilted', 'pure', pct);
-slider('Shimmer', 'shimmer', 0, 6, .1, 'still', 'fast beating', v => v.toFixed(1) + ' \u00a2');
-slider('Density', 'density', 0, 1, .01, 'few notes', 'many', pct);
+slider('Shimmer', 'shimmer', 0, 6, .1, 'still', 'fast', v => v.toFixed(1) + ' \u00a2');
+slider('Density', 'density', 0, 1, .01, 'few', 'many', pct);
 slider('Depth', 'depth', 0, 1, .01, 'high', 'low', pct);
-slider('Width', 'width', 0, 1, .01, 'centre', 'wide', pct);
+slider('Width', 'width', 0, 1, .01, 'mid', 'wide', pct);
 
 function read() {
   S.seed = +$('seed').value || 0; S.seconds = +$('seconds').value || TF.DEFAULTS.seconds; S.character = $('character').value; S.key = $('key').value; S.small = $('small').checked;
