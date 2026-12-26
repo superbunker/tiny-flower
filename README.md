@@ -20,8 +20,9 @@ From the terminal: `node bin/render.mjs --seed 7 --seconds 300 --character wide 
 | | |
 |---|---|
 | **seed** | everything follows from it: the same seed and settings give the same piece |
-| **character** | *wide*: slow open chords. *low*: deeper and sparser. *dark*: a restless cluster over very low notes. *series*: whole-number harmonics pulsing together, with a small high tune. *wander* moves between them every few minutes, sometimes two at once |
+| **character** | *wide*: slow open chords. *low*: deeper and sparser. *dark*: a restless cluster over very low notes. *series*: whole-number harmonics pulsing together, with a small high tune. *wander* moves between them every 5 to 10 minutes at the starting pace, sometimes two at once |
 | **key** | the root: the album's own (93.73 Hz, an F# about 23 cents sharp), or any key at concert pitch (A = 440). The notes lean major |
+| **pace** | how fast everything changes: swells, loops, the *series* pulse and the time between characters. It starts at 50%. Pitch and shimmer stay as they are |
 | **tuning** | *album* is equal temperament; *pure ratios* tunes each note to a whole-number ratio of the root (5/4, 4/3, 3/2, 5/3, 7/4 ...). The harmonics in *series* are whole-number ratios at either end |
 | **shimmer** | how far apart each note's sines are, in cents. The album is about 1.1; 0 is still |
 | **density** | how many of the swells sound |

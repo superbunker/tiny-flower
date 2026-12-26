@@ -20,17 +20,27 @@ test('live changes to everything at once: no clicks', () => {
   for (const c of TF.CHARACTERS) {
     const s = new TF.Stream({ character: c.id }); let p1 = 0, p2 = 0, worst = 0;
     for (let i = 0; i < 24; i++) {
-      if (i === 12) s.set({ key: 'C', tuning: 1, shimmer: 4, density: 1, depth: 1, width: 0, small: true, character: 'low' });
+      if (i === 12) s.set({ pace: 1, key: 'C', tuning: 1, shimmer: 4, density: 1, depth: 1, width: 0, small: true, character: 'low' });
       for (const v of s.next().L) { worst = Math.max(worst, Math.abs(v - 2 * p1 + p2)); p2 = p1; p1 = v; }      // bend from sample to sample
     }
     assert(worst < .02, `${c.id}: ${worst}`);
   }
 });
+test('pace: half the pace takes twice as long to reach the same moment', () => {
+  const env = (pace, secs) => { const s = new TF.Stream({ pace }, 8000); let c; for (let i = 0; i < secs * 125; i++) c = s.next(64); return s.voices.map(v => v.gl + v.gr); };
+  const a = env(1, 40), b = env(.5, 80); a.forEach((v, i) => assert(Math.abs(v - b[i]) < 1e-3, `${i}: ${v} ${b[i]}`));
+});
 test('an hour of wandering: finite, never clipped, never silent, ever changing', () => {
-  for (const seed of [1, 2]) {
-    const s = new TF.Stream({ seed }, 4000), seen = new Set(); let quiet = 0;
-    for (let i = 0; i < 3600; i++) { const c = s.next(), e = rms(c.L) + rms(c.R); assert(Number.isFinite(e)); assert(c.L.every(v => Math.abs(v) < 1)); quiet = e < .01 ? quiet + 1 : 0; assert(quiet < 12, `quiet at ${i}s`); c.state.characters.forEach(x => seen.add(x)); }
+  for (const [seed, pace] of [[1, 1], [2, 1], [3, .5]]) {
+    const s = new TF.Stream({ seed, pace }, 4000), seen = new Set(); let quiet = 0;
+    for (let i = 0; i < 3600; i++) { const c = s.next(), e = rms(c.L) + rms(c.R); assert(Number.isFinite(e)); assert(c.L.every(v => Math.abs(v) < 1)); quiet = e < .01 ? quiet + 1 : 0; assert(quiet < 12 / pace, `quiet at ${i}s`); c.state.characters.forEach(x => seen.add(x)); }
     assert.equal(seen.size, 4); assert(s.voices.every(v => v.live.length < 40));
+  }
+});
+test('no long hush in any character, even at the slowest pace', () => {
+  for (const c of TF.CHARACTERS) for (const pace of [.05, .5]) {
+    const s = new TF.Stream({ character: c.id, pace }, 2000); let quiet = 0;
+    for (let i = 0; i < 1800; i++) { quiet = rms(s.next().L) < .008 ? quiet + 1 : 0; assert(quiet < 15, `${c.id} at pace ${pace}: quiet at ${i}s`); }
   }
 });
 test('faster than real time, every option on', () => {

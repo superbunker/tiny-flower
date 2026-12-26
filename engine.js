@@ -14,7 +14,7 @@
 //   page        <script src=engine.js> defines globalThis.TinyFlower
 (function (root) {
 'use strict';
-const VERSION = '1.0.0';
+const VERSION = '1.1.0';
 const TAU = 2 * Math.PI;
 const BLOCK = 64;            // envelopes, tuning and live controls move once per block, and glide between blocks
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
@@ -57,13 +57,13 @@ const CHARACTERS = [
       .map(([h, level]) => ({ harmonic: h, level, p: .95 })),
     n(24, .75, .7), n(31, .6, .6), n(33, .6, .45), n(36, .95, .7), n(38, .6, .5)] },
 ];
-const DEFAULTS = { seed: 7, seconds: 300, character: 'wander', key: 'album', tuning: 0, shimmer: 1.1, density: .5, depth: .5, width: .7, small: false };
+const DEFAULTS = { seed: 7, seconds: 300, character: 'wander', key: 'album', pace: .5, tuning: 0, shimmer: 1.1, density: .5, depth: .5, width: .7, small: false };
 function normalizeOptions(p = {}) {
   const o = Object.assign({}, DEFAULTS);
   for (const k of Object.keys(DEFAULTS)) if (p[k] !== undefined && p[k] !== null) o[k] = p[k];
   const num = (k, a, b) => { const v = +o[k]; o[k] = Number.isFinite(v) ? clamp(v, a, b) : DEFAULTS[k]; };
   num('seed', 0, 4294967295); o.seed = Math.floor(o.seed);
-  num('seconds', 5, 1200); num('tuning', 0, 1); num('shimmer', 0, 6); num('density', 0, 1); num('depth', 0, 1); num('width', 0, 1);
+  num('seconds', 5, 1200); num('pace', .05, 1); num('tuning', 0, 1); num('shimmer', 0, 6); num('density', 0, 1); num('depth', 0, 1); num('width', 0, 1);
   if (o.character !== 'wander' && !CHARACTERS.some(c => c.id === o.character)) o.character = 'wander';
   if (!KEYS.includes(o.key)) o.key = 'album';
   o.small = !!o.small && o.small !== 'false';
@@ -110,7 +110,7 @@ class Voice {
     this.begin();
   }
   freq(o) { return this.series ? o.root * this.spec.harmonic / 4 : o.root * Math.pow(2, octaves(this.spec.semi, o.tuning)); }
-  // loudness left and right at time t, before the character's own level
+  // loudness left and right at piece time t (dt is real seconds, for the density control), before the character's own level
   envelope(t, dt, o) {
     while (t >= this.t0 + this.len) this.turn();
     let l = 0, r = 0, keep = 0; const p = Math.max(this.anchor ? .7 : 0, clamp(this.spec.p * o.density * 2, 0, 1));
@@ -124,6 +124,7 @@ class Voice {
     }
     this.live.length = keep;
     if (this.series) { const m = 1 - this.pulseDepth * (.5 - .5 * Math.cos(TAU * t / PULSE + this.pulsePh)); l *= m; r *= m; }
+    if (this.anchor) { l = .15 + .85 * l; r = .15 + .85 * r; }     // a trace of the root stays through the gaps, however slow the pace
     const top = Math.max(1, l, r); return [l / top, r / top];      // overlapping swells don't pile up
   }
 }
@@ -133,6 +134,7 @@ class Stream {
   constructor(opts, sr = 44100) {
     this.sr = sr; this.o = normalizeOptions(opts); this.to = Object.assign({}, this.o);
     this.o.root = rootOf(this.o.key); this.smallMix = this.o.small ? 1 : 0; this.pos = 0;
+    this.time = 0;       // piece time: runs at the pace, so swells, loops, the series pulse and wandering all stretch together
     this.r = RNG(hash32(this.o.seed, 1)); this.sections = []; this.plan(0);
     this.w = this.weights(0);
     this.voices = []; CHARACTERS.forEach((c, ci) => c.notes.forEach((spec, i) => this.voices.push(new Voice(hash32(this.o.seed, 100 * (ci + 1) + i), ci, spec))));
@@ -154,13 +156,14 @@ class Stream {
   }
   next(frames = this.sr) {
     const sr = this.sr, N = Math.ceil(frames / BLOCK) * BLOCK, L = new Float32Array(N), R = new Float32Array(N), o = this.o, to = this.to, dt = BLOCK / sr;
-    const glide = 1 - Math.exp(-dt / 1.2), cross = dt / (to.character === 'wander' ? 40 : 8);
-    const want = this.weights(this.pos / sr);
+    const glide = 1 - Math.exp(-dt / 1.2), wander = to.character === 'wander';
+    const want = this.weights(this.time);
     for (let b = 0; b < N; b += BLOCK) {
-      const t = (this.pos + b) / sr;
-      for (const k of ['tuning', 'shimmer', 'depth', 'width']) o[k] += (to[k] - o[k]) * glide;
+      const t = this.time, cross = wander ? dt * o.pace / 40 : dt / 8;
+      for (const k of ['pace', 'tuning', 'shimmer', 'depth', 'width']) o[k] += (to[k] - o[k]) * glide;
       o.density = to.density; o.root *= Math.pow(rootOf(to.key) / o.root, glide); this.smallMix += ((to.small ? 1 : 0) - this.smallMix) * glide;
       for (let i = 0; i < 4; i++) this.w[i] += clamp(want[i] - this.w[i], -cross, cross);
+      this.time += dt * o.pace;
       for (const v of this.voices) {
         const w = smooth(this.w[v.ci]), [el, er] = v.envelope(t, dt, o), f = v.freq(o);
         const tilt = Math.pow(10, clamp(-(Math.log2(f / o.root)) * (o.depth - .5) * 14, -30, 7) / 20);
