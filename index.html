@@ -375,7 +375,7 @@ const S = TF.normalizeOptions(store.get() || {});
 const newWorker = () => { const u = URL.createObjectURL(new Blob([SRC], { type: 'text/javascript' })), w = new Worker(u); setTimeout(() => URL.revokeObjectURL(u), 5000); return w; };
 
 $('character').innerHTML = '<option value="wander">wander</option>' + TF.CHARACTERS.map(c => `<option value="${c.id}">${c.name}</option>`).join('');
-$('key').innerHTML = '<option value="album">album (F# +23\u00a2)</option>' + TF.KEYS.map(k => `<option>${k}</option>`).join('');
+$('key').innerHTML = '<option value="album">wilted F#</option>' + TF.KEYS.map(k => `<option>${k}</option>`).join('');
 $('seed').value = S.seed; $('seconds').value = S.seconds; $('character').value = S.character; $('key').value = S.key; $('small').checked = S.small;
 const tip = () => { const c = TF.CHARACTERS.find(x => x.id === S.character); $('character').title = c ? c.desc : 'moves between the four characters as it goes'; };
 tip();
@@ -394,7 +394,7 @@ function slider(label, key, min, max, step, lo, hi, fmt) {
 }
 const pct = v => Math.round(v * 100) + '%';
 slider('Pace', 'pace', .05, 1, .01, 'nearly still', 'lively', pct);
-slider('Tuning', 'tuning', 0, 1, .01, 'album', 'pure ratios', pct);
+slider('Tuning', 'tuning', 0, 1, .01, 'wilted', 'pure', pct);
 slider('Shimmer', 'shimmer', 0, 6, .1, 'still', 'fast beating', v => v.toFixed(1) + ' \u00a2');
 slider('Density', 'density', 0, 1, .01, 'few notes', 'many', pct);
 slider('Depth', 'depth', 0, 1, .01, 'high', 'low', pct);
